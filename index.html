@@ -1,0 +1,687 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0c0f17">
+<title>直播话术 · 生活号</title>
+<style>
+  /* 全部内联、零外部依赖 → 天然离线，点开即全部就绪 */
+  :root{ --fs:21px; --bg:#0c0f17; --card:#161b27; --card2:#1d2433; --line:#2a3344;
+    --txt:#eef2f8; --dim:#9fb0c8; --gold:#ffce4d; --green:#3ddc84; --cyan:#46d6ff; --red:#ff6b78; --pur:#b48bff; }
+  *{box-sizing:border-box; -webkit-tap-highlight-color:transparent;}
+  html,body{margin:0; background:var(--bg); color:var(--txt);
+    font-family:-apple-system,"PingFang SC","Microsoft YaHei",system-ui,sans-serif;
+    font-size:var(--fs); line-height:1.7; -webkit-text-size-adjust:100%;}
+  body{padding:0 0 120px;}
+  .wrap{max-width:680px; margin:0 auto; padding:0 16px;}
+
+  /* 顶栏 */
+  header{position:sticky; top:0; z-index:50; background:rgba(12,15,23,.96); backdrop-filter:blur(8px);
+    border-bottom:1px solid var(--line); padding:10px 0 8px;}
+  .tabs{display:flex; gap:7px; max-width:680px; margin:0 auto; padding:0 12px 2px; overflow-x:auto; -webkit-overflow-scrolling:touch;}
+  .tabs::-webkit-scrollbar{display:none;}
+  .tab{flex:none; text-align:center; padding:10px 13px; border-radius:11px; background:var(--card);
+    border:1px solid var(--line); color:var(--dim); font-weight:800; font-size:.78em; cursor:pointer; white-space:nowrap;}
+  .tab.on{background:linear-gradient(135deg,#2a2140,#1a2a22); color:var(--txt); border-color:var(--gold);}
+  .toolbar{display:flex; align-items:center; gap:8px; max-width:680px; margin:8px auto 0; padding:0 12px; font-size:.7em; color:var(--dim);}
+  .btn{background:var(--card2); border:1px solid var(--line); color:var(--txt); border-radius:9px;
+    padding:6px 11px; font-weight:700; cursor:pointer; font-size:1em;}
+  .btn.act{background:var(--green); color:#06140c; border-color:var(--green);}
+  . off{margin-left:auto; color:var(--green); font-weight:700;}
+
+  h1{font-size:1.5em; margin:18px 4px 4px; line-height:1.3;}
+  .sub{color:var(--dim); font-size:.82em; margin:0 4px 14px;}
+
+  .seg{background:var(--card); border:1px solid var(--line); border-radius:16px; padding:16px 16px 18px; margin:14px 0;}
+  .seg h2{font-size:1.12em; margin:0 0 4px; display:flex; align-items:center; gap:9px;}
+  .seg h2 .n{background:var(--gold); color:#1a1304; font-weight:900; border-radius:9px; padding:2px 11px; font-size:.78em; flex:none;}
+  .time{color:var(--dim); font-size:.72em; font-weight:700; margin:0 0 10px 2px;}
+  .seg p{margin:9px 2px;}
+  .say{color:var(--txt);}
+  .say::before{content:"🗣 "; opacity:.5; font-size:.85em;}
+  .dim{color:var(--dim); font-size:.9em;}
+
+  /* 数字弹药盒 */
+  .ammo{background:var(--card2); border:1px solid var(--line); border-left:5px solid var(--cyan);
+    border-radius:12px; padding:11px 14px; margin:11px 0;}
+  .ammo .t{font-size:.72em; color:var(--cyan); font-weight:800; letter-spacing:1px; margin-bottom:6px;}
+  .ammo ul{margin:0; padding-left:2px; list-style:none;}
+  .ammo li{margin:5px 0; padding-left:2px;}
+  .ammo b{color:var(--gold);}
+
+  /* 互动盒 */
+  .live{background:linear-gradient(135deg,#2a1430,#161b27); border:1px dashed var(--red);
+    border-radius:12px; padding:10px 14px; margin:11px 0; color:#ffd9dd; font-weight:700; font-size:.92em;}
+  .live::before{content:"🎤 互动："; color:var(--red); font-weight:900;}
+
+  .tip{background:#15221a; border:1px solid #2c5a3e; border-radius:12px; padding:10px 14px; margin:11px 0; font-size:.9em; color:#cfeede;}
+  .tip::before{content:"💡 "; }
+  .warn{background:#231820; border:1px solid #5a2c3a; border-radius:12px; padding:10px 14px; margin:11px 0; font-size:.88em; color:#f3d2da;}
+  .warn::before{content:"⚠️ "; }
+
+  .topic{display:none;}
+  .topic.on{display:block;}
+
+  /* 自动滚提示条 */
+  #scrollbar{position:fixed; left:0; bottom:0; width:100%; z-index:60;
+    background:rgba(12,15,23,.97); border-top:1px solid var(--line); padding:10px 14px;
+    display:flex; align-items:center; gap:10px; max-width:680px; left:50%; transform:translateX(-50%);}
+  #scrollbar .lab{font-size:.72em; color:var(--dim);}
+  input[type=range]{flex:1; accent-color:var(--green);}
+  .end{text-align:center; color:var(--dim); font-size:.8em; padding:24px 0 8px;}
+</style>
+</head>
+<body>
+<header>
+  <div class="tabs">
+    <div class="tab on" data-t="t1">💰 挣多少钱</div>
+    <div class="tab" data-t="t2">🛬 怎么来美国</div>
+    <div class="tab" data-t="t3">🏠 买房vs租房</div>
+    <div class="tab" data-t="t4">🧾 一月多少钱</div>
+    <div class="tab" data-t="t5">🔍 美国真那么好</div>
+    <div class="tab" data-t="t6">🚨 安不安全</div>
+    <div class="tab" data-t="t7">🚗 没车寸步难行</div>
+    <div class="tab" data-t="t8">🙋 受歧视吗</div>
+  </div>
+  <div class="toolbar">
+    <span>字号</span>
+    <button class="btn" onclick="fs(-1)">A−</button>
+    <button class="btn" onclick="fs(1)">A＋</button>
+    <button class="btn" id="autoBtn" onclick="toggleAuto()">▶ 自动滚</button>
+    <span class="off" id="offFlag">● 已离线缓存</span>
+  </div>
+</header>
+
+<div class="wrap">
+
+<!-- ================= 话题 1 ================= -->
+<section class="topic on" id="t1">
+  <h1>在美国，普通人到底挣多少钱？</h1>
+  <p class="sub">直播话术 · 约 15 分钟 · 唠嗑体，瞟着讲别照读 · 数字来自美国劳工统计局 BLS 2025 / 2026</p>
+
+  <div class="seg">
+    <h2><span class="n">01</span>开场钩子</h2>
+    <div class="time">⏱ 约 1 分钟</div>
+    <p class="say">来，今天咱直播间聊个最实在、谁都爱听的——在美国，普通人到底挣多少钱。不整虚的，全是真数字。</p>
+    <p class="say">我跟你讲，很多人对美国工资的印象，要么觉得遍地是金、随便月入几万刀；要么觉得物价贵得活不下去。真相在中间，今天我一个行业一个行业给你扒。</p>
+    <div class="live">先问一句——你猜，美国一个普通家庭，一年到手中位数收入多少钱？扣个数字在公屏，待会儿揭晓，看谁猜得准。</div>
+  </div>
+
+  <div class="seg">
+    <h2><span class="n">02</span>先立个标尺</h2>
+    <div class="time">⏱ 约 2 分钟</div>
+    <p class="say">聊单个工作之前，咱先立个尺子，不然没参照。记住三个数：</p>
+    <div class="ammo"><div class="t">📊 全美参照系</div><ul>
+      <li>家庭收入中位数：约 <b>$6.2 万</b>/年（一半家庭在这之下）</li>
+      <li>全员平均时薪：<b>$37.17</b>/小时（2026 年 1 月）</li>
+      <li>联邦最低工资 <b>$7.25</b>，但各州差天远——加州 <b>$16+</b>、纽约 <b>$15+</b>，南部一些州还卡在 7 块多</li>
+    </ul></div>
+    <p class="say">所以你听到任何一个数，先在心里跟这个 6 万、跟这个 37 块时薪比一比，立马就知道这活儿在美国算高还是低。</p>
+    <p class="say">还有一句话先撂这儿：美国是<b>税前税后两个世界</b>，待会儿专门说，先记住——挣得多，不等于剩得多。</p>
+  </div>
+
+  <div class="seg">
+    <h2><span class="n">03</span>服务业·底层岗</h2>
+    <div class="time">⏱ 约 2.5 分钟</div>
+    <p class="say">先从大家最熟的服务业说。这块儿是新移民、留学生最容易摸到的。</p>
+    <div class="ammo"><div class="t">💵 服务业（年薪/到手）</div><ul>
+      <li>快餐店员：约 <b>$3 万</b>（时薪 14–16 刀，看州）</li>
+      <li>餐厅服务员：底薪很低，<b>全靠小费</b>，好餐厅一晚小费比时薪还高，综合 <b>$3–4 万</b>，生意好的更多</li>
+      <li>家政 / 护工 / 月嫂：约 <b>$3.3 万</b>，华人圈现金工另算</li>
+      <li>Uber / 外卖：听着自由，扣掉油钱、车损、自己交税，到手大概 <b>$15–20/小时</b></li>
+      <li>中餐馆后厨 / 打杂（行业说法，现金）：大概 <b>$3500–4500/月</b>，管吃管住的另算</li>
+    </ul></div>
+    <p class="say">你看服务业这块儿，特点就是门槛低、来钱快、但天花板也低，靠的是时间换钱。很多人第一站在这儿落脚，攒钱、练语言，再往上跳。</p>
+    <div class="live">刷过盘子、端过盘子、送过外卖的，扣个「干过」，让我看看咱直播间多少同道中人。</div>
+  </div>
+
+  <div class="seg">
+    <h2><span class="n">04</span>蓝领技术工 · 重点反差</h2>
+    <div class="time">⏱ 约 2.5 分钟</div>
+    <p class="say">重点来了，这段你一定要听——在美国，<b>蓝领技术工一点都不丢人，挣得比好多坐办公室的白领还多</b>。这是跟国内观念最大的反差。</p>
+    <div class="ammo"><div class="t">🔧 技术蓝领（年薪中位数）</div><ul>
+      <li>电工：约 <b>$6.2 万</b></li>
+      <li>水管工：约 <b>$6.2 万</b></li>
+      <li>卡车司机（长途）：约 <b>$5 万</b>，跑得猛的 7–8 万</li>
+      <li>焊工：约 <b>$4.9 万</b>，特种焊接更高</li>
+      <li>空调暖通 HVAC：约 <b>$5.7 万</b></li>
+      <li>码头工人（工会）：加班费拉满能 <b>$10 万+</b></li>
+      <li>垃圾清运：约 <b>$4.5–5 万</b>，听着不起眼，福利稳</li>
+    </ul></div>
+    <p class="say">为啥蓝领这么值钱？俩字：缺人。美国年轻人不爱干这些累活儿，老师傅又一批批退休，会手艺的越来越少，工资自然往上顶。</p>
+    <p class="say">我认识的，考个电工、水管工执照，自己接活儿当个体户，一年挣得比白领舒坦多了，还没人管。</p>
+    <div class="live">如果你在国内就是手艺人——电工、焊工、厨师，公屏打个「手艺」，这条路在美国可能比你想的香。</div>
+  </div>
+
+  <div class="seg">
+    <h2><span class="n">05</span>医疗 · 为啥都想学医</h2>
+    <div class="time">⏱ 约 2 分钟</div>
+    <p class="say">接下来是公认的高薪区——医疗。你就明白为啥华人家庭都想让孩子学医了。</p>
+    <div class="ammo"><div class="t">🩺 医疗（年薪）</div><ul>
+      <li>注册护士 RN：约 <b>$10.1 万</b>，缺口大、走到哪都好找工作</li>
+      <li>牙医卫生士：约 <b>$9.4 万</b>（一个不用读医学院的高薪岗）</li>
+      <li>牙医：约 <b>$16.6 万</b></li>
+      <li>医生（全科）：<b>$23 万+</b>；专科（外科、麻醉）<b>$40 万+</b> 很常见</li>
+    </ul></div>
+    <p class="say">医疗的代价是——读书久、投入大、考证难。但一旦上岸，收入稳、地位高、越老越吃香。这是典型的「前期苦、后期甜」。</p>
+  </div>
+
+  <div class="seg">
+    <h2><span class="n">06</span>白领 · 专业岗</h2>
+    <div class="time">⏱ 约 2 分钟</div>
+    <p class="say">再说大家挤破头的白领专业岗。</p>
+    <div class="ammo"><div class="t">💼 白领 / 专业（年薪中位数）</div><ul>
+      <li>软件工程师：中位 <b>$12.7 万</b>，大厂给到 <b>$20–40 万</b>（底薪+股票+奖金）</li>
+      <li>律师：约 <b>$14.6 万</b>，顶级所更高</li>
+      <li>会计师：约 <b>$8 万</b></li>
+      <li>警察：约 <b>$7.5 万</b>，加班费另算，福利退休金好</li>
+      <li>中小学老师：约 <b>$6.4 万</b>，假期多但工资一般</li>
+    </ul></div>
+    <p class="say">你发现没——软件工程师能甩开同龄人一大截，这也是为啥这些年大家拼命往码农挤。但 2024、25 年互联网裁员，这碗饭也没以前那么稳了。</p>
+  </div>
+
+  <div class="seg">
+    <h2><span class="n">07</span>算总账 · 税前税后两个世界</h2>
+    <div class="time">⏱ 约 1.5 分钟</div>
+    <p class="say">最关键的一段——别光看税前数字嗨。美国挣 10 万，到手往往就 7 万出头。咱算笔账：</p>
+    <div class="ammo"><div class="t">🧾 钱去哪了</div><ul>
+      <li>联邦税 + 州税：高收入能扣掉 <b>25–35%</b></li>
+      <li>医保：公司不给买的话，一家人一个月轻松 <b>上千刀</b></li>
+      <li>房租：大城市一居室 <b>$2000–3500/月</b>，吃掉大头</li>
+    </ul></div>
+    <p class="say">所以你看那些「美国年薪十几万」的，刨掉税、保险、房租、养车，真正能存下的没你想的多。<b>挣得多 ≠ 剩得多</b>，这句话一定记住。</p>
+  </div>
+
+  <div class="seg">
+    <h2><span class="n">08</span>收尾 + 引导</h2>
+    <div class="time">⏱ 约 1 分钟</div>
+    <p class="say">好，从快餐店到外科医生，今天这一圈扒下来，你心里应该有杆秤了：美国不是遍地黄金，但只要有一技之长、肯干，普通人过得体面是没问题的。</p>
+    <div class="live">你是干哪行的？打在公屏，把工种告诉我，我现场帮你对标——在美国大概能挣多少、值不值得来。</div>
+    <p class="say">觉得有用的，点个关注，下一场咱接着聊「普通人怎么来美国、来了怎么找工作」，干货管够。</p>
+  </div>
+</section>
+
+<!-- ================= 话题 2 ================= -->
+<section class="topic" id="t2">
+  <h1>普通人，到底怎么来美国 / 来了怎么工作？</h1>
+  <p class="sub">直播话术 · 约 15 分钟 · 唠嗑体 · 签证信息为认知科普，<b>非法律建议</b>，以官方与移民律师为准</p>
+
+  <div class="seg">
+    <h2><span class="n">01</span>开场钩子 + 免责</h2>
+    <div class="time">⏱ 约 1 分钟</div>
+    <p class="say">好多人私信问我同一个问题：哥，我一个普通人，到底咋才能来美国？来了又咋工作？今天这一场，我一次给你讲透，全是干货。</p>
+    <p class="warn">先把丑话说前头：我不是移民律师，今天讲的是我了解到的认知和路径，<b>不是法律建议</b>。真要办，一定找正规律师、看官方信息。咱这儿是帮你搞懂大方向。</p>
+  </div>
+
+  <div class="seg">
+    <h2><span class="n">02</span>先给个全局框架</h2>
+    <div class="time">⏱ 约 1.5 分钟</div>
+    <p class="say">先泼盆冷水：没有「轻松躺赢来美国」这回事。但合法的路，其实就那么几条，我先give你个全景，后面一条条拆：</p>
+    <div class="ammo"><div class="t">🗺 合法来美 6 条路</div><ul>
+      <li><b>旅游</b>（B1/B2）——先进来看看</li>
+      <li><b>留学</b>（F1）——普通人最现实的长期路</li>
+      <li><b>工作签</b>（H-1B 等）——要公司担保</li>
+      <li><b>家庭</b>——亲属 / 婚姻团聚</li>
+      <li><b>投资</b>（EB-5）——拿钱换身份</li>
+      <li><b>杰出人才 / 庇护</b>——门槛特殊</li>
+    </ul></div>
+    <p class="say">记住这六个框，后面你听任何攻略都不会乱。</p>
+  </div>
+
+  <div class="seg">
+    <h2><span class="n">03</span>第一步：旅游签 B1/B2</h2>
+    <div class="time">⏱ 约 1.5 分钟</div>
+    <p class="say">最容易拿的就是旅游签。很多人的第一步，都是先办个旅游签，亲自来踩个点、看看美国到底适不适合自己。</p>
+    <div class="ammo"><div class="t">✈️ 旅游签关键点</div><ul>
+      <li>能玩、能考察、能探亲，<b>但绝对不能打工</b></li>
+      <li>一次最多待几个月，别想着赖着不走</li>
+      <li>面签关键：让签证官相信你<b>会回国</b>（有工作、有房、有牵挂）</li>
+    </ul></div>
+    <p class="say">旅游签是「看一眼」的门票，不是「留下来」的通道。想长留，得换下面这几条路。</p>
+  </div>
+
+  <div class="seg">
+    <h2><span class="n">04</span>主流路：留学 F1 →工作</h2>
+    <div class="time">⏱ 约 3 分钟（重点多讲）</div>
+    <p class="say">对绝大多数普通人，最现实的长期路径，就是<b>留学</b>。我给你把这条链路完整捋一遍，这是今天最重要的一段。</p>
+    <div class="ammo"><div class="t">🎓 留学→工作→绿卡 链路</div><ul>
+      <li>① 拿 <b>F1 学生签</b> 来读书（语言成绩 + 录取 + 财力证明）</li>
+      <li>② 读书期间可校内打工、用 <b>CPT</b> 实习</li>
+      <li>③ 毕业后 <b>OPT</b> 合法工作：普通专业 1 年，<b>STEM 理工科 3 年</b></li>
+      <li>④ OPT 期间找公司 <b>抽 H-1B</b> 工作签</li>
+      <li>⑤ 有了 H-1B，公司再帮你办 <b>绿卡</b></li>
+    </ul></div>
+    <p class="say">为啥说留学最稳？因为它给你<b>好几年合法待在美国的时间</b>，让你慢慢念书、练英语、攒人脉、找工作，是个循序渐进的台阶，不是一步登天。</p>
+    <p class="say">尤其提一句：理工科 STEM 专业有 <b>3 年 OPT</b>，意味着你有 3 次抽 H-1B 的机会，比文科一年一次稳太多。所以选专业很重要。</p>
+    <div class="live">正在读书或者打算留学的，公屏扣个「留学」，待会儿我专门讲选校选专业怎么避坑。</div>
+  </div>
+
+  <div class="seg">
+    <h2><span class="n">05</span>工作签 H-1B · 难在哪</h2>
+    <div class="time">⏱ 约 2.5 分钟</div>
+    <p class="say">说到 H-1B，这是最多人卡住的一关。难点不在你，在于<b>得先有公司愿意担保你</b>。</p>
+    <div class="ammo"><div class="t">🎫 H-1B 现状（2026）</div><ul>
+      <li>每年名额 <b>8.5 万</b>，3 月份抽签，<b>中签靠运气</b></li>
+      <li>必须有<b>雇主 sponsor</b>，自己不能申请</li>
+      <li>注册费 <b>$215</b>/人；2026 起费用大涨，传出 <b>$10 万</b>附加费、按工资分级抽签等新规</li>
+      <li>中不中是抽的，没中只能明年再来，或走别的路</li>
+    </ul></div>
+    <p class="say">所以你看，H-1B 真正的门槛是：你得先让一家美国公司觉得「非你不可、愿意花钱花精力担保你」。这就逼着你——要么技术够硬，要么有别人没有的本事。</p>
+    <p class="warn">2026 新规变化大、费用涨得猛，具体数字一定以官方 USCIS 最新公告为准，别拿我说的当死数。</p>
+  </div>
+
+  <div class="seg">
+    <h2><span class="n">06</span>其它路 · 总有一条适合你</h2>
+    <div class="time">⏱ 约 2 分钟</div>
+    <p class="say">除了留学+工作签，还有几条路，看你是哪种人：</p>
+    <div class="ammo"><div class="t">🚪 其它通道</div><ul>
+      <li><b>L1</b>：在跨国公司国内分部干，再被调来美国分部</li>
+      <li><b>O1 / EB-1A</b>：杰出人才——有成就、有奖项、行业有名气的</li>
+      <li><b>EB-2 NIW</b>：国家利益豁免，<b>能自己申请绿卡</b>，不用公司担保（适合科研、有专长的）</li>
+      <li><b>婚姻绿卡</b>：跟美国公民结婚，但查得严，别动歪脑筋</li>
+      <li><b>EB-5 投资</b>：投一大笔钱换绿卡，适合有资本的</li>
+      <li><b>J1</b>：访问学者 / 交流项目</li>
+    </ul></div>
+    <p class="say">重点提一个：<b>EB-2 NIW</b>，如果你在某个领域有真本事、有论文有成果，这条能自己给自己办绿卡，不用求公司，很多技术人才忽略了它。</p>
+  </div>
+
+  <div class="seg">
+    <h2><span class="n">07</span>来了 · 怎么找工作</h2>
+    <div class="time">⏱ 约 2 分钟</div>
+    <p class="say">好，假设你人来了，现实问题：怎么吃饭？我分两种说。</p>
+    <div class="ammo"><div class="t">💼 两条就业现实</div><ul>
+      <li><b>专业工作</b>（码农、工程师、会计）：体面、要身份担保，难在 sponsor，得靠学历+技术硬刚</li>
+      <li><b>新移民起步岗</b>：中餐馆、装修、电商仓库、开 Uber、自己干小生意——来钱快、不挑身份背景、靠勤快</li>
+    </ul></div>
+    <p class="say">我给真心话：刚来别端着。很多现在开公司、买房的华人，第一份工都是从餐馆、装修干起的。<b>语言 + 一门手艺 + 肯吃苦</b>，这三样比啥都管用。先活下来，再谈发展。</p>
+    <div class="live">你要是已经在美国，公屏说说你第一份工是干啥的，给后来的兄弟姐妹打打气。</div>
+  </div>
+
+  <div class="seg">
+    <h2><span class="n">08</span>关于「走线」· 实话实说</h2>
+    <div class="time">⏱ 约 1 分钟</div>
+    <p class="warn">有人肯定要问走线、非法入境。我实话实说：这条路<b>风险极高</b>——路上玩命、身份是黑的、没医保没保障、随时可能被遣返，干活还容易被剥削。我<b>不建议、也不会教</b>。</p>
+    <p class="say">咱这频道只聊正路。合法的路虽然慢，但走得踏实、睡得着觉。别为了快，把自己后半辈子搭进去。</p>
+  </div>
+
+  <div class="seg">
+    <h2><span class="n">09</span>收尾 + 引导</h2>
+    <div class="time">⏱ 约 1 分钟</div>
+    <p class="say">好，从旅游签到绿卡，今天这条来美国的路线图，我给你画完整了。总结一句：<b>普通人最稳的路是留学起步，靠真本事一步步换身份</b>，没有捷径，但有台阶。</p>
+    <div class="live">你现在卡在哪一步？是还没出来、在读书、还是在等 H-1B？打在公屏，我挨个给你支招。</div>
+    <p class="say">点个关注，蹲我下一场，咱接着把每条路掰开揉碎了讲。今天就先到这，我们下场见！</p>
+  </div>
+</section>
+
+<!-- ================= 话题 3 买房vs租房 ================= -->
+<section class="topic" id="t3">
+  <h1>美国买房 vs 租房，普通人几年买得起？</h1>
+  <p class="sub">直播话术 · 约 15 分钟 · 数字来自 NAR / Bankrate / Tax Foundation 2026</p>
+
+  <div class="seg"><h2><span class="n">01</span>开场钩子</h2><div class="time">⏱ 约 1 分钟</div>
+    <p class="say">很多人以为美国房子便宜、随便买。今天咱用真账算给你看——在美国买房到底是省心还是个坑，跟租房比哪个划算。</p>
+    <div class="live">先问：你觉得全美房价中位数多少钱一套？人民币还是美金报，扣公屏，待会儿对答案。</div></div>
+
+  <div class="seg"><h2><span class="n">02</span>房价标尺</h2><div class="time">⏱ 约 2 分钟</div>
+    <div class="ammo"><div class="t">🏡 全美房市（2026.5）</div><ul>
+      <li>成屋中位价：<b>$42.9 万</b>（约人民币 300 万+，历史新高）</li>
+      <li>30 年房贷利率：<b>6.53%</b>（这才是关键，比房价更狠）</li>
+      <li>首付：常规贷低至 <b>3%</b>、FHA <b>3.5%</b>，但低于 20% 要交 PMI 保险</li>
+    </ul></div>
+    <p class="say">注意啊，美国买房真正的大头不是房价，是<b>利率</b>。6.5% 的利率，30 年下来利息能比本金还多。这跟国内低利率完全两个玩法。</p></div>
+
+  <div class="seg"><h2><span class="n">03</span>月供到底多少</h2><div class="time">⏱ 约 2.5 分钟</div>
+    <p class="say">咱拿中位价 $42.9 万的房，付 20% 首付（差不多 $8.6 万，先掏这一笔），剩下贷 30 年算笔账：</p>
+    <div class="ammo"><div class="t">💸 每月真实支出</div><ul>
+      <li>本息月供：约 <b>$2,200</b></li>
+      <li>+ 房产税：每月摊 <b>$300–800</b>（看州，下条细说）</li>
+      <li>+ 房屋保险：<b>$100–200</b>/月</li>
+      <li>+ HOA 物业费（小区/公寓）：<b>$200–500</b>/月</li>
+      <li>= 实际每月 <b>$2,800–3,700</b> 打底</li>
+    </ul></div>
+    <p class="say">你看，月供只是冰山一角，税、保险、物业一加，轻松奔着三四千刀去了。这还没算修房子——美国房子自己修，换个屋顶几万刀。</p></div>
+
+  <div class="seg"><h2><span class="n">04</span>地税这个坑</h2><div class="time">⏱ 约 2 分钟</div>
+    <p class="say">重点说房产税，这是国内没有、最容易被忽略的——<b>房子买下来是你的，但你每年还得给政府交一笔，像永远还不完的租</b>。</p>
+    <div class="ammo"><div class="t">🧾 房产税（年·中位数）</div><ul>
+      <li>最高 新泽西：<b>$9,541</b>/年</li>
+      <li>纽约、康州、新罕布什尔：<b>$6,000+</b>/年</li>
+      <li>最低 阿拉巴马：<b>$738</b>/年</li>
+      <li>差距几十倍——选州 = 选你后半辈子交多少钱</li>
+    </ul></div>
+    <p class="say">所以美国有句话：你永远不真正"拥有"房子，停交地税试试，政府能把房子收走。买房前先查清楚那个州的地税，能差出一辆车钱。</p></div>
+
+  <div class="seg"><h2><span class="n">05</span>那租房呢</h2><div class="time">⏱ 约 2 分钟</div>
+    <div class="ammo"><div class="t">🔑 租房参照</div><ul>
+      <li>全美 1 居室中位租金：<b>$1,550</b>/月（2026.5）</li>
+      <li>大城市一居 <b>$2,000–3,500</b>，小地方 <b>$800</b> 就能租</li>
+      <li>租房不用管修缮、地税、保险——省心</li>
+    </ul></div>
+    <p class="say">很多人算完发现：租房月支出比买房还低、还自由、还不用被房子绑死。<b>在美国租房不丢人</b>，一辈子租房的大有人在。买不买，关键看你在一个地方待不待得住 5 年以上——待不够，买了光交易税就亏。</p></div>
+
+  <div class="seg"><h2><span class="n">06</span>木头房子为啥便宜</h2><div class="time">⏱ 约 1.5 分钟</div>
+    <p class="say">好多人第一次看美国房子都懵：咋都是木头的，跟搭积木似的？</p>
+    <div class="ammo"><div class="t">🪵 木头房真相</div><ul>
+      <li>便宜、盖得快（几个月一栋）、好改造</li>
+      <li>抗震其实不错（晃但不塌）</li>
+      <li>缺点：怕火怕白蚁怕飓风，隔音差</li>
+    </ul></div>
+    <p class="say">不是美国盖不起砖房，是人工太贵——一切能省人工的都省。所以房子值钱的不是那堆木头，是<b>底下那块地</b>。</p></div>
+
+  <div class="seg"><h2><span class="n">07</span>收尾 + 互动</h2><div class="time">⏱ 约 1 分钟</div>
+    <p class="say">总结：美国买房门槛不高（首付能很低），但持有成本高（利率+地税+保险+维修）。普通家庭攒首付大概 <b>3–5 年</b>，但买之前先问自己待不待得住。</p>
+    <div class="live">你是想在美国买房还是打算一直租？打公屏，我帮你算算你那个城市买划算还是租划算。点关注，下期接着唠。</div></div>
+</section>
+
+<!-- ================= 话题 4 一月多少钱 ================= -->
+<section class="topic" id="t4">
+  <h1>一个月多少钱，能在美国活下来？</h1>
+  <p class="sub">直播话术 · 约 15 分钟 · 数字来自 AAA / Apartment List / Numbeo 2026</p>
+
+  <div class="seg"><h2><span class="n">01</span>开场钩子</h2><div class="time">⏱ 约 1 分钟</div>
+    <p class="say">今天给你算笔最实在的账：在美国，一个月最少多少钱能活下来？我把每一项都摊开，你听完心里就有数了。</p>
+    <div class="live">先猜——一个单身的人，在美国一个月最低开销多少美金？扣公屏。</div></div>
+
+  <div class="seg"><h2><span class="n">02</span>单身最低档清单</h2><div class="time">⏱ 约 2.5 分钟</div>
+    <div class="ammo"><div class="t">🧍 单身·每月（中等城市）</div><ul>
+      <li>房租（1 居或合租）：<b>$1,000–1,550</b></li>
+      <li>吃饭（自己做为主）：<b>$400–600</b></li>
+      <li>车（油+保险+车贷分摊）：<b>$500–965</b></li>
+      <li>手机+网+水电：<b>$200–300</b></li>
+      <li>医保（公司不报的话）：<b>$300+</b></li>
+      <li>= 最低打底 <b>$2,800–3,500</b>/月</li>
+    </ul></div>
+    <p class="say">看见没，一个人活着、啥都不浪，一个月也得三千刀朝上。这还是省着过、没娃、没大病的前提。</p></div>
+
+  <div class="seg"><h2><span class="n">03</span>一家三口翻几倍</h2><div class="time">⏱ 约 2 分钟</div>
+    <div class="ammo"><div class="t">👨‍👩‍👧 一家三口·每月</div><ul>
+      <li>大点的房：<b>$2,000–3,000</b></li>
+      <li>吃喝：<b>$800–1,200</b></li>
+      <li>两口子保险+娃：医保一家 <b>$1,000+</b></li>
+      <li>托儿所（要命的一项）：一个娃 <b>$1,000–2,000</b>/月</li>
+      <li>= 轻松 <b>$6,000–8,000</b>/月</li>
+    </ul></div>
+    <p class="say">所以为啥美国双职工还喊穷？托儿所就是吞金兽，一个娃的托儿费顶得上一份房租。这就是真实的中产压力。</p></div>
+
+  <div class="seg"><h2><span class="n">04</span>大头是这几项</h2><div class="time">⏱ 约 2 分钟</div>
+    <p class="say">钱主要烧在四个地方，记住这四个,你就知道劲儿往哪使：</p>
+    <div class="ammo"><div class="t">🔥 四大开销</div><ul>
+      <li><b>房租</b>——最大头，占收入 30–40%</li>
+      <li><b>车</b>——AAA 算养一辆新车 <b>$11,577</b>/年≈$965/月</li>
+      <li><b>医保</b>——没工作保险的话，自费贵到离谱</li>
+      <li><b>吃</b>——外食巨贵，一顿快餐都要 $12–15</li>
+    </ul></div></div>
+
+  <div class="seg"><h2><span class="n">05</span>怎么省</h2><div class="time">⏱ 约 2 分钟</div>
+    <div class="ammo"><div class="t">💡 省钱实招</div><ul>
+      <li>合租 / 跟人分摊房租——立省一半</li>
+      <li>自己做饭——比外食省 70%</li>
+      <li>买二手车、现金车，别背高息车贷</li>
+      <li>Costco 囤货、用 coupon、二手店淘</li>
+    </ul></div>
+    <p class="tip">真心话：在美国「会过」比「挣得多」更重要。同样年薪 6 万，有人月光，有人一年能存两三万，差就差在生活方式。</p></div>
+
+  <div class="seg"><h2><span class="n">06</span>收尾 + 互动</h2><div class="time">⏱ 约 1 分钟</div>
+    <p class="say">一句话总结：单身月底线三千刀，一家人六千往上。来美国之前，先备足半年生活费，别裸奔。</p>
+    <div class="live">你在的城市一个月开销多少？公屏报个数+城市，咱直播间做个真实物价地图。点关注。</div></div>
+</section>
+
+<!-- ================= 话题 5 破滤镜 ================= -->
+<section class="topic" id="t5">
+  <h1>美国，真有短视频里那么好吗？</h1>
+  <p class="sub">直播话术 · 约 15 分钟 · 破滤镜，但两面都说，客观</p>
+
+  <div class="seg"><h2><span class="n">01</span>开场钩子</h2><div class="time">⏱ 约 1 分钟</div>
+    <p class="say">刷短视频里的美国：蓝天白云、大别墅、自由富裕。今天我这个真在这儿生活的人，给你扒一扒滤镜后面的真实美国——好的坏的都说。</p>
+    <div class="live">你心里的美国是啥样？一个词形容，打公屏，待会儿我一个个验证给你看真假。</div></div>
+
+  <div class="seg"><h2><span class="n">02</span>滤镜一：干净</h2><div class="time">⏱ 约 2.5 分钟</div>
+    <p class="say">第一个滤镜——美国很干净。郊区是真干净，但大城市市中心，能颠覆你认知。</p>
+    <div class="ammo"><div class="t">🏙 真实市中心</div><ul>
+      <li>旧金山、洛杉矶、费城部分街区：流浪汉成片</li>
+      <li>地上针头、大小便、帐篷——不夸张</li>
+      <li>地铁站脏乱、有味儿，跟国内没法比</li>
+    </ul></div>
+    <p class="say">所以美国是「冰火两重天」：好区干净得像画，差区乱得让你不敢下车。同一个城市，隔几条街两个世界。</p></div>
+
+  <div class="seg"><h2><span class="n">03</span>滤镜二：自由</h2><div class="time">⏱ 约 2 分钟</div>
+    <p class="say">第二个——自由。自由是真的，但自由是有代价的。</p>
+    <div class="ammo"><div class="t">⚖️ 自由的两面</div><ul>
+      <li>说话、信仰、活法确实少人管</li>
+      <li>但：枪支自由 = 你也得防着别人的枪</li>
+      <li>医疗自由市场 = 一场大病能让你破产</li>
+      <li>没人管你 = 也没人兜底，全靠自己</li>
+    </ul></div>
+    <p class="say">美国的自由是「你自己负责」的自由。爽，但摔了也没人扶。</p></div>
+
+  <div class="seg"><h2><span class="n">04</span>滤镜三：发达</h2><div class="time">⏱ 约 2 分钟</div>
+    <div class="ammo"><div class="t">🏗 发达的另一面</div><ul>
+      <li>基建老旧：路坑、桥锈、地铁百年没换</li>
+      <li>网慢还贵，手机信号城市外就没</li>
+      <li>办事慢到怀疑人生：寄信、修网、看医生约俩月</li>
+      <li>移动支付远不如国内，还在刷卡签字</li>
+    </ul></div>
+    <p class="say">美国是「软件强、硬件旧」——科技公司世界第一，但日常生活的便利度，很多地方被国内甩开。</p></div>
+
+  <div class="seg"><h2><span class="n">05</span>但这些是真好</h2><div class="time">⏱ 约 2 分钟</div>
+    <p class="say">话也得说回来，别一棒子打死。美国这些是真香：</p>
+    <div class="ammo"><div class="t">✅ 真实优点</div><ul>
+      <li>地大人少、空气好、自然风光顶级</li>
+      <li>食品农产品便宜、大份、安全标准高</li>
+      <li>退货无理由、服务讲规则、不太坑</li>
+      <li>公立学校免费、教育不那么卷</li>
+      <li>工作生活平衡，下班是真下班</li>
+    </ul></div></div>
+
+  <div class="seg"><h2><span class="n">06</span>收尾 + 互动</h2><div class="time">⏱ 约 1.5 分钟</div>
+    <p class="say">结论：美国不是天堂，也不是地狱，是个「优缺点都很极端」的地方。适合谁？看你要什么。图清净、图平衡，它香；图热闹、图便利，国内强。<b>没有最好，只有最适合。</b></p>
+    <div class="live">你被哪个「美国滤镜」骗过？公屏吐槽，咱一起破。觉得真实的，点关注。</div></div>
+</section>
+
+<!-- ================= 话题 6 安不安全 ================= -->
+<section class="topic" id="t6">
+  <h1>美国到底安不安全？</h1>
+  <p class="sub">直播话术 · 约 15 分钟 · 数字来自 FBI / NICB / The Trace 2025–2026</p>
+
+  <div class="seg"><h2><span class="n">01</span>开场钩子</h2><div class="time">⏱ 约 1 分钟</div>
+    <p class="say">国内一说美国，第一反应：天天枪击、乱得很。真这样吗？今天用真实数据 + 我的亲身经验，告诉你美国到底安不安全、怎么保护自己。</p>
+    <div class="live">你最担心美国哪点不安全？枪、抢劫、还是治安？打公屏。</div></div>
+
+  <div class="seg"><h2><span class="n">02</span>先看数据·别被吓住</h2><div class="time">⏱ 约 2.5 分钟</div>
+    <div class="ammo"><div class="t">📉 2025 犯罪数据（FBI）</div><ul>
+      <li>暴力犯罪 <b>下降 9.3%</b>，谋杀 <b>降 18%</b>——1937 年来最大降幅</li>
+      <li>但枪支相关死亡仍约 <b>3.8 万</b>/年（含自杀），枪击致死 <b>1.46 万</b></li>
+      <li>抢劫、入室都在降</li>
+    </ul></div>
+    <p class="say">所以真相是：美国治安这两年明显在变好，没你想的那么乱。但「枪」这个变量，让它的下限比别的国家低——出事可能就是大事。</p></div>
+
+  <div class="seg"><h2><span class="n">03</span>枪：双刃剑</h2><div class="time">⏱ 约 2 分钟</div>
+    <p class="say">枪是绕不开的。合法持枪，好人坏人都有枪。</p>
+    <div class="ammo"><div class="t">🔫 关于枪</div><ul>
+      <li>大规模枪击上新闻，但概率上离普通人很远</li>
+      <li>更现实的风险：冲突升级、误会、走火</li>
+      <li>原则：别跟陌生人路怒、别起口角硬刚，你不知道对方有没有枪</li>
+    </ul></div></div>
+
+  <div class="seg"><h2><span class="n">04</span>偷车 / 入室</h2><div class="time">⏱ 约 2 分钟</div>
+    <div class="ammo"><div class="t">🚗 财产犯罪（2025）</div><ul>
+      <li>全美偷车 <b>65.9 万</b>辆/年（已降 23%）</li>
+      <li>加州最多——市中心、景点高发</li>
+      <li>砸车窗偷包最常见</li>
+    </ul></div>
+    <p class="tip">实用：车里<b>什么都别留</b>，包、电脑、零钱统统拿走或藏后备箱；车头朝外停、停亮处；贵重别放副驾。砸窗就为几十刀也砸。</p></div>
+
+  <div class="seg"><h2><span class="n">05</span>哪些地方天黑别去</h2><div class="time">⏱ 约 2 分钟</div>
+    <div class="ammo"><div class="t">🚷 避雷</div><ul>
+      <li>大城市 downtown 某些片区、地铁末班</li>
+      <li>怎么判断：白天看店铺关没关、有没有铁栏、墙上涂鸦多不多</li>
+      <li>手机查 app 看犯罪地图，租房买房前必查</li>
+      <li>原则：天黑别一个人去不熟的区，宁绕远</li>
+    </ul></div></div>
+
+  <div class="seg"><h2><span class="n">06</span>华人要特别注意</h2><div class="time">⏱ 约 2 分钟</div>
+    <p class="warn">实话：华人有时会被专门盯上。坏人觉得华人爱带现金、不爱报警、英语不好不敢闹。</p>
+    <div class="ammo"><div class="t">🛡 华人防身</div><ul>
+      <li>少带现金、别露财、别戴大金链子</li>
+      <li>出事<b>一定报警</b>（打 911），别想着息事宁人</li>
+      <li>过年过节、刚开门关门的店家是高发，多留心</li>
+      <li>家里装监控、门口摄像头，威慑力很强</li>
+    </ul></div></div>
+
+  <div class="seg"><h2><span class="n">07</span>收尾 + 互动</h2><div class="time">⏱ 约 1 分钟</div>
+    <p class="say">总结：美国整体在变安全，但「下限低」。记住几条——别炫富、车里别留东西、天黑避险区、出事就报警。守住这些，日子其实挺太平。</p>
+    <div class="live">你在美国遇过不安全的事吗？公屏讲讲，给大家提个醒。点关注，安全这事儿多聊聊不亏。</div></div>
+</section>
+
+<!-- ================= 话题 7 没车寸步难行 ================= -->
+<section class="topic" id="t7">
+  <h1>在美国没车，真的寸步难行</h1>
+  <p class="sub">直播话术 · 约 15 分钟 · 数字来自 AAA / EIA 2026</p>
+
+  <div class="seg"><h2><span class="n">01</span>开场钩子</h2><div class="time">⏱ 约 1 分钟</div>
+    <p class="say">来美国第一个暴击：没车=没腿。今天讲讲为啥在美国车是刚需、养车多少钱、怎么考驾照买车，全套给你。</p>
+    <div class="live">你以为美国公共交通发达吗？扣 1 是，扣 2 不是，待会儿打脸。</div></div>
+
+  <div class="seg"><h2><span class="n">02</span>公共交通有多烂</h2><div class="time">⏱ 约 2 分钟</div>
+    <p class="say">除了纽约、芝加哥、旧金山这几个老城，美国绝大多数地方公共交通烂到没法用。</p>
+    <div class="ammo"><div class="t">🚌 真实情况</div><ul>
+      <li>公交一小时一班、晚上停运</li>
+      <li>超市离家几公里，走路根本不现实</li>
+      <li>很多地方<b>没人行道</b>，压根没设计给走路的</li>
+      <li>没车 = 上不了班、买不了菜、看不了病</li>
+    </ul></div></div>
+
+  <div class="seg"><h2><span class="n">03</span>养车多少钱</h2><div class="time">⏱ 约 2.5 分钟</div>
+    <div class="ammo"><div class="t">💰 养车成本（AAA 2026）</div><ul>
+      <li>养一辆新车：<b>$11,577</b>/年 ≈ <b>$965</b>/月</li>
+      <li>含：油、保险、折旧、保养、车贷利息</li>
+      <li>油价全美均价 <b>$4.17</b>/加仑（2026.6）</li>
+      <li>保险：新手 / 年轻人 <b>$2,000+</b>/年很常见</li>
+    </ul></div>
+    <p class="say">你看，车这东西买得起养不起。月薪要先扣掉一千刀给车，这是来美国必算的固定成本。</p></div>
+
+  <div class="seg"><h2><span class="n">04</span>考驾照</h2><div class="time">⏱ 约 2 分钟</div>
+    <div class="ammo"><div class="t">📋 驾照流程</div><ul>
+      <li>先笔试（<b>很多州能考中文</b>）→ 拿学习许可</li>
+      <li>再路考（自己开去考，考官坐副驾）</li>
+      <li>比国内简单快，几天到几周搞定</li>
+      <li>驾照 = 美国的「身份证」，办啥都要</li>
+    </ul></div></div>
+
+  <div class="seg"><h2><span class="n">05</span>买车 + 坑</h2><div class="time">⏱ 约 2 分钟</div>
+    <div class="ammo"><div class="t">🚙 买车提醒</div><ul>
+      <li>新手建议买<b>二手日系</b>（丰田本田，耐造保值）</li>
+      <li>能现金别背高息车贷（利率能到 8–10%）</li>
+      <li>查车况报告（Carfax）防泡水事故车</li>
+      <li>保险先比价，几家差出大几百</li>
+    </ul></div>
+    <p class="tip">堵车、停车费、罚单也是日常——大城市停一天车 $30–50，违停罚单几十上百，别乱停。</p></div>
+
+  <div class="seg"><h2><span class="n">06</span>收尾 + 互动</h2><div class="time">⏱ 约 1 分钟</div>
+    <p class="say">总结：在美国，车不是奢侈品是生存工具。预算里务必留出每月一千刀养车。先考驾照、买台靠谱二手日系，你就有腿了。</p>
+    <div class="live">你第一辆美国车想买啥？或者已经有车的说说养车一年花多少。公屏走起，点关注。</div></div>
+</section>
+
+<!-- ================= 话题 8 受歧视吗 ================= -->
+<section class="topic" id="t8">
+  <h1>华人在美国，到底受不受歧视？</h1>
+  <p class="sub">直播话术 · 约 15 分钟 · 真实不回避 · 数字来自 FBI / Stop AAPI Hate</p>
+
+  <div class="seg"><h2><span class="n">01</span>开场钩子</h2><div class="time">⏱ 约 1 分钟</div>
+    <p class="say">今天聊个敏感但绕不开的：华人在美国到底受不受歧视？我不回避、不夸大，把真实情况和数据摆给你，也告诉你怎么应对。</p>
+    <div class="live">你或你认识的人在美国遇过歧视吗？扣 1 遇过，扣 2 没有，看看比例。</div></div>
+
+  <div class="seg"><h2><span class="n">02</span>先看数据</h2><div class="time">⏱ 约 2 分钟</div>
+    <div class="ammo"><div class="t">📊 反亚裔仇恨（FBI）</div><ul>
+      <li>2025 年反亚裔仇恨犯罪 <b>318 起</b>，是疫情前年均（133 起）的 <b>2.4 倍</b></li>
+      <li>较 2024（379 起）降了 16%，但仍高位</li>
+      <li>2020–21 疫情期间是高峰，自报事件上万起</li>
+    </ul></div>
+    <p class="say">数据说明两点：一，歧视真实存在，疫情后明显抬头；二，最近在回落。别恐慌，也别假装不存在。</p></div>
+
+  <div class="seg"><h2><span class="n">03</span>明的歧视</h2><div class="time">⏱ 约 2 分钟</div>
+    <div class="ammo"><div class="t">😠 看得见的</div><ul>
+      <li>言语挑衅：「滚回你的国家」、学你口音</li>
+      <li>个别街头骚扰、推搡（高发于老人、女性）</li>
+      <li>服务场合被区别对待</li>
+    </ul></div>
+    <p class="say">这种明着来的，其实是少数，而且多集中在特定时期、特定人群。碰上别硬刚，安全第一，但要留证据。</p></div>
+
+  <div class="seg"><h2><span class="n">04</span>暗的歧视·更常见</h2><div class="time">⏱ 约 2 分钟</div>
+    <p class="say">比起明着骂，更普遍的是「暗的」——你说不出哪不对，但就是被区别对待。</p>
+    <div class="ammo"><div class="t">🎍 竹子天花板</div><ul>
+      <li>职场升不上去：干活第一，升管理没你</li>
+      <li>永远被当「外国人」：英语再好也被问 where are you really from</li>
+      <li>刻板印象：理科好、不爱出头、好欺负</li>
+    </ul></div></div>
+
+  <div class="seg"><h2><span class="n">05</span>但也别被带偏</h2><div class="time">⏱ 约 2 分钟</div>
+    <p class="say">话说回来，别让个别极端事件代表全部。真实的日常是：</p>
+    <div class="ammo"><div class="t">🌤 另一面</div><ul>
+      <li>绝大多数日常和平友善，没人天天找你麻烦</li>
+      <li>大城市、亚裔多的地方，几乎无感</li>
+      <li>越往华人/移民聚集区，越自在</li>
+      <li>看人、看城市、看圈子，差别巨大</li>
+    </ul></div></div>
+
+  <div class="seg"><h2><span class="n">06</span>怎么应对</h2><div class="time">⏱ 约 2 分钟</div>
+    <div class="ammo"><div class="t">🛡 实用心法</div><ul>
+      <li>遇歧视别忍气吞声，该报警报警、该投诉投诉、留录像</li>
+      <li>英语练起来——很多「被欺负」是因为不敢开口</li>
+      <li>融入但别丢自己：交本地朋友，也守住根</li>
+      <li>选对城市和社区，幸福感天差地别</li>
+    </ul></div></div>
+
+  <div class="seg"><h2><span class="n">07</span>收尾 + 互动</h2><div class="time">⏱ 约 1.5 分钟</div>
+    <p class="say">一句真心话：歧视哪个国家都有，美国也不例外。但它没可怕到让你不敢来，也没美好到完全不存在。<b>强大自己、选对地方、不卑不亢</b>，你照样能活得有尊严。</p>
+    <div class="live">你的经历是哪一面？公屏讲讲你的真实故事，让更多人看到真实的美国。点关注，咱下期见。</div></div>
+</section>
+
+<div class="end">— 全部内容已随页面缓存，断网也能看 · 生活号直播话术 · 8 个话题 —</div>
+</div>
+
+<div id="scrollbar">
+  <span class="lab">滚速</span>
+  <input type="range" id="spd" min="0" max="100" value="35">
+  <button class="btn" id="autoBtn2" onclick="toggleAuto()">▶</button>
+</div>
+
+<script>
+  // 标签切换
+  document.querySelectorAll('.tab').forEach(function(tb){
+    tb.onclick=function(){
+      document.querySelectorAll('.tab').forEach(function(x){x.classList.remove('on')});
+      tb.classList.add('on');
+      document.querySelectorAll('.topic').forEach(function(x){x.classList.remove('on')});
+      document.getElementById(tb.dataset.t).classList.add('on');
+      window.scrollTo(0,0);
+    };
+  });
+  // 字号
+  var size=21;
+  function fs(d){ size=Math.max(15,Math.min(34,size+d)); document.documentElement.style.setProperty('--fs',size+'px'); save(); }
+  // 自动滚（提词器）
+  var auto=false, raf=null;
+  function step(){
+    if(!auto) return;
+    var v=+document.getElementById('spd').value;
+    window.scrollBy(0, v/40);
+    raf=requestAnimationFrame(step);
+  }
+  function toggleAuto(){
+    auto=!auto;
+    var lab=auto?'⏸ 滚动中':'▶ 自动滚';
+    document.getElementById('autoBtn').textContent=lab;
+    document.getElementById('autoBtn2').textContent=auto?'⏸':'▶';
+    document.getElementById('autoBtn').classList.toggle('act',auto);
+    if(auto) step(); else if(raf) cancelAnimationFrame(raf);
+  }
+  // 记住字号
+  function save(){ try{localStorage.setItem('liveFs',size)}catch(e){} }
+  try{ var s=localStorage.getItem('liveFs'); if(s){ size=+s; document.documentElement.style.setProperty('--fs',size+'px'); } }catch(e){}
+  // 离线标记：本页零外部依赖，能打开就=全部就绪
+  document.getElementById('offFlag').textContent='● 已缓存·可离线';
+</script>
+</body>
+</html>
